@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="App de Control en Terreno - Prevención de Riesgos y Control de Pérdidas Retail">
+<meta name="theme-color" content="#1E3A5F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Control PP">
+<title>Control en Terreno — Prevención y Pérdidas Retail</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+:root{
+  --bg-primary:#ffffff;--bg-secondary:#f5f5f5;--bg-tertiary:#ececec;
+  --text-primary:#1a1a1a;--text-secondary:#6b7280;
+  --border:rgba(0,0,0,0.12);--border-md:rgba(0,0,0,0.2);
+  --navy:#1E3A5F;--blue:#2E6DA4;--lblue:#D6E4F0;
+  --teal:#028090;--lteal:#E1F5EE;
+  --green:#1A7A4A;--lgreen:#D4EDDA;
+  --red:#C0392B;--lred:#FADBD8;
+  --orange:#E67E22;--lorange:#FDEBD0;
+  --purple:#6D28D9;--lpurp:#EDE9FE;
+  --gray:#F1EFE8;--mgray:#7F8C8D;--dgray:#2C3E50;
+  --gold:#F0B429;--yellow:#FFF9C4;
+  --radius-sm:8px;--radius-md:10px;--radius-lg:14px;
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg-primary:#1c1c1e;--bg-secondary:#2c2c2e;--bg-tertiary:#3a3a3c;
+    --text-primary:#f5f5f7;--text-secondary:#8d8d93;
+    --border:rgba(255,255,255,0.1);--border-md:rgba(255,255,255,0.18);
+    --lblue:#0d2a45;--lgreen:#0d2a1a;--lred:#2a0d0d;
+    --lorange:#2a1800;--lpurp:#1a0d3a;--gray:#2c2c2e;--yellow:#2a2400;
+  }
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;background:var(--bg-tertiary);color:var(--text-primary);min-height:100vh;max-width:430px;margin:0 auto}
+.app{background:var(--bg-secondary);min-height:100vh;padding-bottom:72px;position:relative}
+/* TOPBAR */
+.topbar{background:var(--bg-primary);border-bottom:0.5px solid var(--border);padding:12px 14px;position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;backdrop-filter:blur(10px)}
+.tb-l .tb-title{font-size:15px;font-weight:600;color:var(--text-primary)}
+.tb-l .tb-sub{font-size:11px;color:var(--text-secondary);margin-top:1px}
+.tb-r{display:flex;align-items:center;gap:8px}
+.badge{background:var(--navy);color:#fff;font-size:10px;padding:3px 8px;border-radius:20px;font-weight:500}
+.icon-btn{background:none;border:0.5px solid var(--border-md);border-radius:8px;padding:5px 10px;font-size:11px;cursor:pointer;color:var(--text-primary);display:flex;align-items:center;gap:5px;font-family:inherit}
+/* NAV */
+.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:var(--bg-primary);border-top:0.5px solid var(--border);display:flex;z-index:50;padding-bottom:env(safe-area-inset-bottom)}
+.nb{flex:1;padding:9px 2px 7px;background:none;border:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--text-secondary);font-size:9px;font-family:inherit;transition:color .15s}
+.nb.on{color:var(--navy)}.nb i{font-size:21px}
+/* SCREENS */
+.sc{display:none;padding:12px}.sc.on{display:block}
+/* CARDS */
+.card{background:var(--bg-primary);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:13px;margin-bottom:10px}
+.ch{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.ci{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+.ci.b{background:var(--lblue);color:var(--blue)}.ci.r{background:var(--lred);color:var(--red)}
+.ci.g{background:var(--lgreen);color:var(--green)}.ci.a{background:var(--lorange);color:var(--orange)}
+.ci.t{background:var(--lteal);color:var(--teal)}.ci.p{background:var(--lpurp);color:var(--purple)}
+.ci.n{background:var(--lblue);color:var(--navy)}
+.ct{font-size:13px;font-weight:600}.cs{font-size:11px;color:var(--text-secondary)}
+/* STATS */
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.st{background:var(--bg-primary);border:0.5px solid var(--border);border-radius:var(--radius-md);padding:11px}
+.sn{font-size:24px;font-weight:600}.sl{font-size:10px;color:var(--text-secondary);margin-top:2px}
+.st.ok .sn{color:var(--green)}.st.wn .sn{color:var(--orange)}.st.dn .sn{color:var(--red)}.st.bl .sn{color:var(--blue)}.st.pu .sn{color:var(--purple)}
+/* SECTION TITLE */
+.sec{font-size:11px;font-weight:600;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.6px;margin:13px 0 7px}
+/* FORMS */
+label{display:block;font-size:12px;color:var(--text-secondary);margin-bottom:4px;margin-top:10px}
+input,select,textarea{width:100%;border:0.5px solid var(--border-md);border-radius:var(--radius-sm);padding:9px 11px;font-size:14px;background:var(--bg-primary);color:var(--text-primary);font-family:inherit;appearance:none;-webkit-appearance:none}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--navy);box-shadow:0 0 0 3px rgba(30,58,95,.1)}
+textarea{resize:vertical;min-height:68px;line-height:1.5}
+/* BUTTONS */
+.btn{width:100%;padding:12px;border-radius:var(--radius-md);border:none;cursor:pointer;font-size:14px;font-weight:600;margin-top:10px;display:flex;align-items:center;justify-content:center;gap:7px;font-family:inherit;transition:all .15s}
+.bp{background:var(--navy);color:#fff}.bp:active{opacity:.85;transform:scale(.98)}
+.bs{background:var(--bg-secondary);border:0.5px solid var(--border-md);color:var(--text-primary)}
+.bs:active{opacity:.8}
+/* PILLS */
+.pill{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:600;padding:3px 8px;border-radius:20px;white-space:nowrap}
+.po{background:var(--lgreen);color:var(--green)}.pw{background:var(--lorange);color:var(--orange)}
+.pd{background:var(--lred);color:var(--red)}.pb{background:var(--lblue);color:var(--blue)}
+.pp{background:var(--lpurp);color:var(--purple)}.pg{background:var(--gray);color:var(--mgray)}
+/* CHECKLIST */
+.ck-item{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:0.5px solid var(--border)}
+.ck-item:last-child{border-bottom:none}
+.ck-box{width:22px;height:22px;border:1.5px solid var(--border-md);border-radius:6px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;transition:all .15s;min-width:22px}
+.ck-box.ok{background:var(--navy);border-color:var(--navy);color:#fff}
+.ck-box.fail{background:var(--lred);border-color:var(--red);color:var(--red)}
+.ck-box.na{background:var(--gray);border-color:var(--mgray);color:var(--mgray)}
+.ck-t{font-size:13px;flex:1;line-height:1.4}.ck-s{font-size:11px;color:var(--text-secondary)}
+/* ORIGIN GRID */
+.og{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:5px}
+.ob{padding:10px 5px;border:1.5px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;background:var(--bg-primary);font-size:11px;text-align:center;transition:all .15s;color:var(--text-secondary);line-height:1.6}
+.ob.sel{border-color:var(--navy);background:var(--lblue);color:var(--navy);font-weight:600}
+/* SEVERITY */
+.svg_{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:5px}
+.sb{padding:8px 4px;border:1.5px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;background:var(--bg-primary);font-size:11px;text-align:center;color:var(--text-secondary);font-family:inherit;line-height:1.5}
+.sb.sl{border-color:var(--green);background:var(--lgreen);color:var(--green);font-weight:600}
+.sb.sm{border-color:var(--orange);background:var(--lorange);color:var(--orange);font-weight:600}
+.sb.sh{border-color:var(--red);background:var(--lred);color:var(--red);font-weight:600}
+/* PROGRESS */
+.pbr{height:6px;background:var(--bg-secondary);border-radius:3px;overflow:hidden;margin-top:7px}
+.pf{height:100%;border-radius:3px;transition:width .4s}
+/* PHOTO */
+.photo-box{border:1.5px dashed var(--border-md);border-radius:var(--radius-sm);padding:18px;text-align:center;cursor:pointer;margin-top:6px;color:var(--text-secondary);font-size:12px;transition:all .2s}
+.photo-box i{font-size:28px;display:block;margin-bottom:5px}
+.photo-ok{background:var(--lgreen);border-color:var(--green);border-style:solid;color:var(--green)}
+/* TABS */
+.tabs{display:flex;gap:4px;margin-bottom:10px;background:var(--bg-secondary);padding:4px;border-radius:var(--radius-sm)}
+.tab{flex:1;padding:7px 4px;border:none;background:none;font-size:12px;cursor:pointer;border-radius:6px;color:var(--text-secondary);font-weight:500;font-family:inherit;transition:all .15s}
+.tab.on{background:var(--bg-primary);color:var(--text-primary);border:0.5px solid var(--border);font-weight:600}
+/* EMPTY */
+.empty{text-align:center;padding:28px 16px;color:var(--text-secondary)}
+.empty i{font-size:34px;display:block;margin-bottom:8px;opacity:.3}
+.empty p{font-size:13px}
+/* SUCCESS */
+.ok-msg{background:var(--lgreen);border:0.5px solid #C0DD97;border-radius:var(--radius-md);padding:13px;text-align:center;margin-top:11px}
+.ok-msg i{font-size:26px;color:var(--green);display:block;margin-bottom:5px}
+.ok-msg p{font-size:13px;color:var(--green);font-weight:600}
+/* ROW */
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+/* SIGNATURE */
+.sig-wrap{border:1.5px solid var(--border-md);border-radius:var(--radius-sm);background:var(--bg-primary);position:relative;overflow:hidden;cursor:crosshair;margin-top:5px}
+canvas{display:block;width:100%;height:80px;touch-action:none}
+.sig-clear{position:absolute;top:5px;right:5px;background:var(--bg-secondary);border:0.5px solid var(--border-md);border-radius:6px;padding:3px 8px;font-size:11px;cursor:pointer;color:var(--text-secondary);font-family:inherit}
+/* BAR CHART */
+.bar-row{display:flex;align-items:center;gap:7px;margin-bottom:6px}
+.bar-lbl{font-size:10px;color:var(--text-secondary);width:72px;flex-shrink:0;text-align:right}
+.bar-wrap{flex:1;background:var(--bg-secondary);border-radius:3px;height:14px;overflow:hidden}
+.bar-fill{height:100%;border-radius:3px;transition:width .4s}
+.bar-val{font-size:10px;font-weight:600;width:32px;flex-shrink:0}
+/* MODAL */
+.ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:100;align-items:flex-end;justify-content:center}
+.ov.on{display:flex}
+.modal{background:var(--bg-primary);border-radius:20px 20px 0 0;padding:16px;width:100%;max-width:430px;max-height:82vh;overflow-y:auto;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+.modal-handle{width:36px;height:4px;background:var(--border-md);border-radius:2px;margin:0 auto 14px}
+.mt{font-size:15px;font-weight:600;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
+.es{background:var(--bg-secondary);border-radius:var(--radius-md);padding:10px;margin-bottom:8px}
+.et{font-size:12px;font-weight:600;margin-bottom:6px}
+.er{display:flex;justify-content:space-between;font-size:11px;padding:4px 0;border-bottom:0.5px solid var(--border)}
+.er:last-child{border-bottom:none}
+.el{color:var(--text-secondary)}.ev{font-weight:600}
+/* INFO BOX */
+.info-box{background:var(--lblue);border-radius:var(--radius-sm);padding:9px 10px;font-size:11px;color:var(--blue);margin-top:7px;display:flex;gap:7px;align-items:flex-start;line-height:1.5}
+/* NOTIFY */
+.nt{position:fixed;top:72px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:var(--radius-md);font-size:13px;font-weight:500;z-index:200;display:none;align-items:center;gap:8px;white-space:nowrap;box-shadow:0 4px 20px rgba(0,0,0,.25)}
+/* ACTIONS */
+.ac-item{display:flex;align-items:center;gap:9px;padding:9px 0;border-bottom:0.5px solid var(--border)}
+.ac-item:last-child{border-bottom:none}
+.ac-chk{width:20px;height:20px;border:1.5px solid var(--border-md);border-radius:5px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s;min-width:20px}
+.ac-chk.dn{background:var(--green);border-color:var(--green);color:#fff}
+/* LIST ITEM */
+.li{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:0.5px solid var(--border);gap:8px}
+.li:last-child{border-bottom:none}
+.li-l{display:flex;align-items:center;gap:9px;flex:1;min-width:0}
+.lico{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+/* QUICK ACCESS CARD */
+.qa-card{background:var(--bg-primary);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:13px;margin-bottom:9px;cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:space-between}
+.qa-card:active{opacity:.8;transform:scale(.99)}
+.qa-right i{font-size:18px;color:var(--border-md)}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="tb-l">
+    <div class="tb-title">Control en Terreno</div>
+    <div class="tb-sub" id="tb-sub">Prevención · Pérdidas · Inventario</div>
+  </div>
+  <div class="tb-r">
+    <span class="badge" id="tb-date"></span>
+    <button class="icon-btn" onclick="openPDF()"><i class="ti ti-file-export"></i> PDF</button>
+  </div>
+</div>
+
+<!-- HOME -->
+<div class="sc on" id="sc-home">
+  <p class="sec">resumen del día</p>
+  <div class="sg">
+    <div class="st ok"><div class="sn" id="h-i">0</div><div class="sl">Inspecciones</div></div>
+    <div class="st dn"><div class="sn" id="h-n">0</div><div class="sl">Incidentes</div></div>
+    <div class="st wn"><div class="sn" id="h-a">0</div><div class="sl">Auditorías</div></div>
+    <div class="st" id="h-sc"><div class="sn" id="h-s">—</div><div class="sl">Tasa Shrink</div></div>
+  </div>
+  <div class="sg">
+    <div class="st pu"><div class="sn" id="h-ac">0</div><div class="sl">Acciones Pend.</div></div>
+    <div class="st bl"><div class="sn" id="h-f">0</div><div class="sl">Firmas Reg.</div></div>
+  </div>
+  <p class="sec">módulos</p>
+  <div class="qa-card" onclick="go('inspecciones')"><div class="ch" style="margin-bottom:0"><div class="ci b"><i class="ti ti-clipboard-check"></i></div><div><div class="ct">Inspecciones</div><div class="cs">Checklist + firma + evidencia</div></div></div><div class="qa-right"><i class="ti ti-chevron-right"></i></div></div>
+  <div class="qa-card" onclick="go('incidentes')"><div class="ch" style="margin-bottom:0"><div class="ci r"><i class="ti ti-alert-triangle"></i></div><div><div class="ct">Incidentes</div><div class="cs">Severidad + causa raíz + acciones</div></div></div><div class="qa-right"><i class="ti ti-chevron-right"></i></div></div>
+  <div class="qa-card" onclick="go('inventario')"><div class="ch" style="margin-bottom:0"><div class="ci a"><i class="ti ti-package"></i></div><div><div class="ct">Inventario / Shrinkage</div><div class="cs">Cálculo automático + datos Excel</div></div></div><div class="qa-right"><i class="ti ti-chevron-right"></i></div></div>
+  <div class="qa-card" onclick="go('acciones')"><div class="ch" style="margin-bottom:0"><div class="ci p"><i class="ti ti-list-check"></i></div><div><div class="ct">Acciones Correctivas</div><div class="cs">Seguimiento de planes de acción</div></div></div><div class="qa-right"><i class="ti ti-chevron-right"></i></div></div>
+  <div class="qa-card" onclick="descargarExcel()" style="border-color:#1A7A4A"><div class="ch" style="margin-bottom:0"><div class="ci g"><i class="ti ti-file-spreadsheet"></i></div><div><div class="ct">Descargar Excel Maestro</div><div class="cs">Exporta todos los datos al instante</div></div></div><div class="qa-right"><i class="ti ti-download" style="color:#1A7A4A"></i></div></div>
+  <div class="qa-card" onclick="go('reportes')"><div class="ch" style="margin-bottom:0"><div class="ci t"><i class="ti ti-chart-bar"></i></div><div><div class="ct">Reportes y KPIs</div><div class="cs">Gráficos + exportar a PDF</div></div></div><div class="qa-right"><i class="ti ti-chevron-right"></i></div></div>
+</div>
+
+<!-- INSPECCIONES -->
+<div class="sc" id="sc-inspecciones">
+  <div class="tabs"><button class="tab on" onclick="swt('i','nueva',this)">Nueva</button><button class="tab" onclick="swt('i','hist',this)">Historial</button></div>
+  <div id="i-nueva">
+    <div class="card">
+      <div class="ch"><div class="ci b"><i class="ti ti-map-pin"></i></div><div class="ct">Datos de la Inspección</div></div>
+      <label>Zona / Área</label>
+      <select id="ins-zona"><option>Sala de Ventas</option><option>Electrónica</option><option>Perfumería</option><option>Deportes</option><option>Bodega</option><option>Cajas</option><option>Acceso Proveedores</option><option>Baños / Servicios</option></select>
+      <label>Tipo de Inspección</label>
+      <select id="ins-tipo" onchange="renderCL()"><option>Prevención de Riesgos</option><option>Control de Pérdidas</option><option>Seguridad Patrimonial</option><option>Protocolo de Recepción</option><option>CCTV / Sistemas</option><option>Infraestructura</option></select>
+      <div class="row"><div><label>Fecha</label><input type="date" id="ins-fecha"></div><div><label>Hora</label><input type="time" id="ins-hora"></div></div>
+      <div class="row"><div><label>Inspector</label><input type="text" id="ins-insp" placeholder="Nombre completo"></div><div><label>Cargo</label><input type="text" id="ins-cargo" placeholder="Cargo"></div></div>
+      <label>Empresa / Área</label><input type="text" id="ins-emp" placeholder="Empresa o área">
+    </div>
+    <div class="card">
+      <div class="ch"><div class="ci g"><i class="ti ti-list-check"></i></div><div class="ct">Checklist</div></div>
+      <div id="cl-cont"></div>
+      <div style="margin-top:9px;padding:8px;background:var(--bg-secondary);border-radius:var(--radius-sm);display:flex;gap:7px;flex-wrap:wrap">
+        <span class="pill po" id="cl-ok">0 OK</span><span class="pill pd" id="cl-fl">0 Fallas</span><span class="pill pg" id="cl-na">0 N/A</span><span class="pill pb" id="cl-pe">0 Pend.</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ch"><div class="ci a"><i class="ti ti-camera"></i></div><div class="ct">Evidencia y Observaciones</div></div>
+      <div class="photo-box" id="pb-ins" onclick="togPhoto('ins')"><i class="ti ti-camera" id="pi-ins"></i><span id="pt-ins">Adjuntar foto de evidencia</span></div>
+      <label>Observaciones y Hallazgos</label><textarea id="ins-obs" placeholder="Describa hallazgos, condiciones encontradas..."></textarea>
+      <label>Acciones Correctivas Requeridas</label><textarea id="ins-acc" placeholder="Qué debe hacerse y en qué plazo..."></textarea>
+      <label>Próxima Inspección Programada</label><input type="date" id="ins-prox">
+    </div>
+    <div class="card">
+      <div class="ch"><div class="ci n"><i class="ti ti-signature"></i></div><div class="ct">Firma Digital del Inspector</div></div>
+      <p style="font-size:11px;color:var(--text-secondary);margin-bottom:5px">Dibuje su firma en el recuadro:</p>
+      <div class="sig-wrap"><canvas id="sig-ins" height="80"></canvas><button class="sig-clear" onclick="clrSig('ins')">Borrar</button></div>
+      <p style="font-size:10px;color:var(--text-secondary);margin-top:4px" id="sst-ins">Sin firma</p>
+    </div>
+    <button class="btn bp" onclick="saveInsp()"><i class="ti ti-device-floppy"></i> Guardar Inspección</button>
+    <div id="ok-ins" style="display:none" class="ok-msg"><i class="ti ti-circle-check"></i><p>Inspección guardada correctamente</p></div>
+  </div>
+  <div id="i-hist" style="display:none"><div id="il"></div></div>
+</div>
+
+<!-- INCIDENTES -->
+<div class="sc" id="sc-incidentes">
+  <div class="tabs"><button class="tab on" onclick="swt('n','nuevo',this)">Nuevo</button><button class="tab" onclick="swt('n','hist',this)">Historial</button></div>
+  <div id="n-nuevo">
+    <div class="card">
+      <div class="ch"><div class="ci r"><i class="ti ti-alert-triangle"></i></div><div class="ct">Clasificación del Incidente</div></div>
+      <label>Tipo</label>
+      <select id="inc-tipo"><option>Accidente de Trabajo</option><option>Cuasi Accidente</option><option>Hurto Externo</option><option>Hurto Interno</option><option>Fraude Proveedor</option><option>Incidente de Seguridad</option><option>Emergencia / Evacuación</option><option>Daño a la Propiedad</option></select>
+      <label>Severidad</label>
+      <div class="svg_"><div class="sb" onclick="selSev(this,'baja','sl')">🟢 Baja</div><div class="sb" onclick="selSev(this,'media','sm')">🟡 Media</div><div class="sb" onclick="selSev(this,'alta','sh')">🔴 Alta</div></div>
+      <label>Origen del Incidente</label>
+      <div class="og">
+        <div class="ob" onclick="selOrig(this,'Robo Externo')"><i class="ti ti-user-x"></i><br>Robo Externo</div>
+        <div class="ob" onclick="selOrig(this,'Robo Interno')"><i class="ti ti-user-off"></i><br>Robo Interno</div>
+        <div class="ob" onclick="selOrig(this,'Error Operacional')"><i class="ti ti-settings-x"></i><br>Error Oper.</div>
+        <div class="ob" onclick="selOrig(this,'Fraude Proveedor')"><i class="ti ti-truck-off"></i><br>Fraude Prov.</div>
+        <div class="ob" onclick="selOrig(this,'Accidente Laboral')"><i class="ti ti-first-aid-kit"></i><br>Acc. Laboral</div>
+        <div class="ob" onclick="selOrig(this,'Otro')"><i class="ti ti-dots"></i><br>Otro</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ch"><div class="ci b"><i class="ti ti-info-circle"></i></div><div class="ct">Detalle del Incidente</div></div>
+      <div class="row"><div><label>Zona</label><select id="inc-zona"><option>Sala de Ventas</option><option>Electrónica</option><option>Perfumería</option><option>Deportes</option><option>Bodega</option><option>Cajas</option><option>Proveedores</option></select></div><div><label>Categoría</label><select id="inc-cat"><option>General</option><option>Electrónica</option><option>Deportes</option><option>Perfumería</option><option>Vestuario</option><option>Efectivo</option></select></div></div>
+      <div class="row"><div><label>Fecha</label><input type="date" id="inc-fecha"></div><div><label>Hora</label><input type="time" id="inc-hora"></div></div>
+      <label>N° Personas Involucradas</label><input type="number" id="inc-pers" value="1" min="0">
+      <label>Descripción del Incidente</label><textarea id="inc-desc" placeholder="Qué ocurrió, personas involucradas, condiciones..."></textarea>
+      <label>Valor Involucrado ($CLP)</label><input type="number" id="inc-val" placeholder="0" min="0">
+      <div class="row"><div><label>Denuncia Carabineros/PDI</label><select id="inc-den"><option>No aplica</option><option>Sí — realizada</option><option>No — sin denuncia</option><option>En proceso</option></select></div><div><label>N° Parte</label><input type="text" id="inc-nd" placeholder="123456"></div></div>
+    </div>
+    <div class="card">
+      <div class="ch"><div class="ci p"><i class="ti ti-tools"></i></div><div class="ct">Acciones Correctivas</div></div>
+      <label>Acción Inmediata Tomada</label><textarea id="inc-inm" placeholder="Qué se hizo de inmediato..."></textarea>
+      <label>Causa Raíz Identificada</label>
+      <select id="inc-cr"><option>Sin determinar</option><option>Falta de supervisión</option><option>Procedimiento no seguido</option><option>Sistema sin mantenimiento</option><option>Personal no capacitado</option><option>Producto sin EAS</option><option>Acceso no controlado</option><option>Error humano</option><option>Condición insegura</option></select>
+      <label>Plan de Acción Preventivo</label><textarea id="inc-plan" placeholder="Medidas para evitar recurrencia..."></textarea>
+      <div class="row"><div><label>Plazo</label><input type="date" id="inc-plazo"></div><div><label>Responsable</label><input type="text" id="inc-resp" placeholder="Nombre/Área"></div></div>
+      <label>Estado del Incidente</label>
+      <select id="inc-est"><option>🔴 Pendiente</option><option>🔵 Investigando</option><option>🟡 Plan activo</option><option>✅ Resuelto</option></select>
+    </div>
+    <div class="card">
+      <div class="ch"><div class="ci a"><i class="ti ti-camera"></i></div><div class="ct">Evidencia Fotográfica</div></div>
+      <div class="photo-box" id="pb-inc" onclick="togPhoto('inc')"><i class="ti ti-camera" id="pi-inc"></i><span id="pt-inc">Adjuntar foto del incidente</span></div>
+    </div>
+    <div class="card">
+      <div class="ch"><div class="ci n"><i class="ti ti-signature"></i></div><div class="ct">Firma del Responsable</div></div>
+      <div class="sig-wrap"><canvas id="sig-inc" height="80"></canvas><button class="sig-clear" onclick="clrSig('inc')">Borrar</button></div>
+      <p style="font-size:10px;color:var(--text-secondary);margin-top:4px" id="sst-inc">Sin firma</p>
+    </div>
+    <button class="btn bp" onclick="saveInc()"><i class="ti ti-device-floppy"></i> Registrar Incidente</button>
+    <div id="ok-inc" style="display:none" class="ok-msg"><i class="ti ti-circle-check"></i><p>Incidente registrado correctamente</p></div>
+  </div>
+  <div id="n-hist" style="display:none"><div id="nl"></div></div>
+</div>
+
+<!-- INVENTARIO -->
+<div class="sc" id="sc-inventario">
+  <div class="tabs"><button class="tab on" onclick="swt('v','nueva',this)">Nueva</button><button class="tab" onclick="swt('v','hist',this)">Historial</button></div>
+  <div id="v-nueva">
+    <div class="card">
+      <div class="ch"><div class="ci a"><i class="ti ti-package"></i></div><div class="ct">Datos de la Auditoría</div></div>
+      <div class="row"><div><label>Zona / Categoría</label><select id="inv-zona"><option>Electrónica</option><option>Deportes</option><option>Perfumería</option><option>Vestuario</option><option>Juguetes</option><option>Calzado</option><option>Hogar/Deco</option><option>Bodega</option><option>Cajas</option></select></div><div><label>Tipo Auditoría</label><select id="inv-tipo"><option>Programada</option><option>Sorpresa</option><option>Post-incidente</option><option>Cierre mensual</option></select></div></div>
+      <div class="row"><div><label>Fecha</label><input type="date" id="inv-fecha"></div><div><label>Auditor</label><input type="text" id="inv-aud" placeholder="Nombre"></div></div>
+      <div class="row"><div><label>Período desde</label><input type="date" id="inv-ini"></div><div><label>Hasta</label><input type="date" id="inv-fin"></div></div>
+    </div>
+    <div class="card">
+      <div class="ch"><div class="ci b"><i class="ti ti-calculator"></i></div><div class="ct">Cálculo de Shrinkage</div></div>
+      <div class="row"><div><label>Inv. Teórico ($)</label><input type="number" id="inv-t" placeholder="0" oninput="calcS()"></div><div><label>Inv. Real ($)</label><input type="number" id="inv-r" placeholder="0" oninput="calcS()"></div></div>
+      <label>Ventas del Período ($)</label><input type="number" id="inv-v" placeholder="0" oninput="calcS()">
+      <label>Merma Conocida / Documentada ($)</label><input type="number" id="inv-c" placeholder="0" oninput="calcS()">
+      <div style="background:var(--bg-secondary);border-radius:var(--radius-md);padding:11px;margin-top:10px">
+        <div class="row" style="margin-bottom:0">
+          <div><div style="font-size:10px;color:var(--text-secondary)">Shrinkage Total $</div><div style="font-size:20px;font-weight:600" id="rs-t">—</div></div>
+          <div><div style="font-size:10px;color:var(--text-secondary)">Merma Desconocida $</div><div style="font-size:20px;font-weight:600" id="rs-d">—</div></div>
+        </div>
+        <div class="row" style="margin-top:9px;margin-bottom:0">
+          <div><div style="font-size:10px;color:var(--text-secondary)">Tasa Shrinkage %</div><div style="font-size:20px;font-weight:600" id="rs-p">—</div></div>
+          <div><div style="font-size:10px;color:var(--text-secondary)">Estado vs Meta 1%</div><div id="rs-e" style="margin-top:4px">—</div></div>
+        </div>
+        <div class="pbr" style="margin-top:9px"><div class="pf" id="rs-b" style="width:0%;background:var(--green)"></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ch"><div class="ci r"><i class="ti ti-search"></i></div><div class="ct">Análisis de Causa</div></div>
+      <label>Origen Principal de la Pérdida</label>
+      <select id="inv-causa"><option>Sin diferencia detectada</option><option>Robo externo probable</option><option>Robo interno probable</option><option>Error operacional</option><option>Fraude de proveedor</option><option>Merma conocida</option><option>Sin determinar</option></select>
+      <div class="row"><div><label>Unidades Faltantes</label><input type="number" id="inv-u" placeholder="0"></div><div><label>Productos Afectados</label><input type="text" id="inv-p" placeholder="iPhone, Nike..."></div></div>
+      <label>Observaciones y Hallazgos</label><textarea id="inv-obs" placeholder="Condiciones encontradas, irregularidades..."></textarea>
+      <label>Acciones Correctivas Propuestas</label><textarea id="inv-ac" placeholder="Medidas para reducir la pérdida..."></textarea>
+    </div>
+    <div class="card">
+      <div class="ch"><div class="ci g"><i class="ti ti-table-export"></i></div><div class="ct">Datos para Excel Maestro</div></div>
+      <div class="info-box"><i class="ti ti-info-circle" style="font-size:16px;flex-shrink:0"></i><span>Al guardar, presiona el botón "Ver datos Excel" para obtener los valores listos para copiar al archivo Excel Maestro de Shrinkage.</span></div>
+    </div>
+    <div class="card">
+      <div class="ch"><div class="ci n"><i class="ti ti-signature"></i></div><div class="ct">Firma del Auditor</div></div>
+      <div class="sig-wrap"><canvas id="sig-inv" height="80"></canvas><button class="sig-clear" onclick="clrSig('inv')">Borrar</button></div>
+      <p style="font-size:10px;color:var(--text-secondary);margin-top:4px" id="sst-inv">Sin firma</p>
+    </div>
+    <button class="btn bp" onclick="saveInv()"><i class="ti ti-device-floppy"></i> Guardar Auditoría</button>
+    <button class="btn bs" onclick="descargarExcel()" style="margin-top:6px;background:#1A7A4A;color:#fff"><i class="ti ti-file-spreadsheet"></i> Descargar Excel Completo</button>
+    <div id="ok-inv" style="display:none" class="ok-msg"><i class="ti ti-circle-check"></i><p>Auditoría guardada correctamente</p></div>
+  </div>
+  <div id="v-hist" style="display:none"><div id="vl"></div></div>
+</div>
+
+<!-- ACCIONES -->
+<div class="sc" id="sc-acciones">
+  <p class="sec">nueva acción correctiva</p>
+  <div class="card">
+    <label>Descripción de la Acción</label><input type="text" id="ac-d" placeholder="¿Qué debe hacerse?">
+    <div class="row"><div><label>Responsable</label><input type="text" id="ac-r" placeholder="Nombre"></div><div><label>Plazo</label><input type="date" id="ac-p"></div></div>
+    <label>Prioridad</label>
+    <div class="svg_"><div class="sb" onclick="selPrio(this,'baja','sl')">Baja</div><div class="sb" onclick="selPrio(this,'media','sm')">Media</div><div class="sb" onclick="selPrio(this,'alta','sh')">Alta</div></div>
+    <label>Origen del Registro</label>
+    <select id="ac-o"><option>Inspección</option><option>Incidente</option><option>Auditoría inventario</option><option>Comité Paritario</option><option>Auditoría externa</option></select>
+    <button class="btn bp" onclick="addAc()"><i class="ti ti-plus"></i> Agregar Acción</button>
+  </div>
+  <p class="sec">seguimiento de acciones</p>
+  <div class="card" id="ac-list"><div class="empty"><i class="ti ti-list-check"></i><p>Sin acciones registradas</p></div></div>
+</div>
+
+<!-- REPORTES -->
+<div class="sc" id="sc-reportes">
+  <p class="sec">kpis del período</p>
+  <div class="sg">
+    <div class="st bl"><div class="sn" id="r-i">0</div><div class="sl">Inspecciones</div></div>
+    <div class="st dn"><div class="sn" id="r-n">0</div><div class="sl">Incidentes</div></div>
+    <div class="st wn"><div class="sn" id="r-a">0</div><div class="sl">Auditorías</div></div>
+    <div class="st" id="r-tc"><div class="sn" id="r-t">—</div><div class="sl">Tasa Shrink Prom.</div></div>
+  </div>
+  <div class="sg">
+    <div class="st pu"><div class="sn" id="r-ac">0</div><div class="sl">Acciones Pend.</div></div>
+    <div class="st dn"><div class="sn" id="r-v">$0</div><div class="sl">Valor Incidentes</div></div>
+  </div>
+  <p class="sec">shrinkage por zona</p>
+  <div class="card" id="bc-z"><div class="empty" style="padding:14px"><i class="ti ti-chart-bar"></i><p>Sin datos aún</p></div></div>
+  <p class="sec">incidentes por origen</p>
+  <div class="card" id="bc-o"><div class="empty" style="padding:14px"><i class="ti ti-alert-triangle"></i><p>Sin datos aún</p></div></div>
+  <p class="sec">últimas inspecciones</p>
+  <div class="card" id="r-il"><div class="empty" style="padding:14px"><i class="ti ti-clipboard"></i><p>Sin inspecciones</p></div></div>
+  <p class="sec">últimos incidentes</p>
+  <div class="card" id="r-nl"><div class="empty" style="padding:14px"><i class="ti ti-alert-triangle"></i><p>Sin incidentes</p></div></div>
+  <button class="btn bp" onclick="openPDF()" style="margin-top:4px"><i class="ti ti-file-export"></i> Exportar Informe PDF</button>
+  <button class="btn bp" onclick="descargarExcel()" style="margin-top:7px;background:#1A7A4A"><i class="ti ti-file-spreadsheet"></i> Descargar Excel Completo</button>
+</div>
+
+<!-- NAV -->
+<nav class="nav">
+  <button class="nb on" onclick="go('home')" id="nb-home"><i class="ti ti-home"></i>Inicio</button>
+  <button class="nb" onclick="go('inspecciones')" id="nb-inspecciones"><i class="ti ti-clipboard-check"></i>Inspección</button>
+  <button class="nb" onclick="go('incidentes')" id="nb-incidentes"><i class="ti ti-alert-triangle"></i>Incidente</button>
+  <button class="nb" onclick="go('inventario')" id="nb-inventario"><i class="ti ti-package"></i>Inventario</button>
+  <button class="nb" onclick="go('reportes')" id="nb-reportes"><i class="ti ti-chart-bar"></i>Reportes</button>
+</nav>
+</div>
+
+<!-- MODAL PDF -->
+<div class="ov" id="ov-pdf">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="mt"><span><i class="ti ti-file-export"></i> Exportar Informe</span><button onclick="closeModal('pdf')" style="background:none;border:none;cursor:pointer;font-size:18px;color:var(--text-secondary)"><i class="ti ti-x"></i></button></div>
+    <div id="pdf-cont"></div>
+    <button class="btn bp" onclick="window.print()" style="margin-top:10px"><i class="ti ti-printer"></i> Imprimir / Guardar PDF</button>
+    <button class="btn bs" onclick="closeModal('pdf')" style="margin-top:6px">Cerrar</button>
+  </div>
+</div>
+
+<!-- MODAL EXCEL -->
+<div class="ov" id="ov-excel">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="mt"><span><i class="ti ti-table-export"></i> Datos para Excel Maestro</span><button onclick="closeModal('excel')" style="background:none;border:none;cursor:pointer;font-size:18px;color:var(--text-secondary)"><i class="ti ti-x"></i></button></div>
+    <div id="excel-cont"></div>
+    <p style="font-size:11px;color:var(--text-secondary);margin-top:9px"><i class="ti ti-info-circle"></i> Copie estos valores al Excel Maestro de Control de Shrinkage en la hoja correspondiente.</p>
+    <button class="btn bs" onclick="closeModal('excel')" style="margin-top:8px">Cerrar</button>
+  </div>
+</div>
+
+<!-- NOTIFY -->
+<div class="nt" id="nt"><i class="ti ti-check"></i><span id="nt-m"></span></div>
+
+<script>
+const D={ins:[],inc:[],inv:[],acc:[]};
+let origSel='',sevSel='',prioSel='',photos={ins:false,inc:false};
+const sigCtx={};
+
+const today=new Date().toISOString().split('T')[0];
+const now_=new Date();
+['ins-fecha','inc-fecha','inv-fecha'].forEach(id=>{const e=document.getElementById(id);if(e)e.value=today});
+['ins-hora','inc-hora'].forEach(id=>{const e=document.getElementById(id);if(e)e.value=now_.getHours().toString().padStart(2,'0')+':'+now_.getMinutes().toString().padStart(2,'0')});
+const ms_=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const d_=new Date();
+document.getElementById('tb-date').textContent=d_.getDate()+' '+ms_[d_.getMonth()]+' '+d_.getFullYear();
+
+function go(sc){
+  document.querySelectorAll('.sc').forEach(s=>s.classList.remove('on'));
+  document.querySelectorAll('.nb').forEach(b=>b.classList.remove('on'));
+  document.getElementById('sc-'+sc).classList.add('on');
+  const nb=document.getElementById('nb-'+sc);if(nb)nb.classList.add('on');
+  const ts={home:'Prevención · Pérdidas · Inventario',inspecciones:'Inspecciones en Terreno',incidentes:'Registro de Incidentes',inventario:'Auditoría de Inventario',reportes:'Reportes y KPIs',acciones:'Acciones Correctivas'};
+  document.getElementById('tb-sub').textContent=ts[sc]||'';
+  window.scrollTo(0,0);
+  if(sc==='inspecciones')renderCL();
+  if(sc==='reportes')renderRep();
+  if(sc==='acciones')renderAcc();
+}
+
+function swt(p,t,btn){
+  const map={i:['i-nueva','i-hist'],n:['n-nuevo','n-hist'],v:['v-nueva','v-hist']};
+  map[p].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display='none'});
+  document.getElementById(p+'-'+t).style.display='block';
+  btn.closest('.tabs').querySelectorAll('.tab').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  if(t==='hist'){if(p==='i')renderIL();if(p==='n')renderNL();if(p==='v')renderVL();}
+}
+
+const CL_={
+  'Prevención de Riesgos':[{t:'Vías de evacuación despejadas',s:'Señalética y acceso libre'},{t:'Extintores vigentes y accesibles',s:'Fechas vencimiento y ubicación'},{t:'EPP disponible para personal',s:'Guantes, zapatos, cascos'},{t:'Señalética de seguridad completa',s:'Piso húmedo, peligro, salida'},{t:'Iluminación adecuada en toda la zona',s:'Sin sectores oscuros'},{t:'Botiquín completo y accesible',s:'Contenido y vencimientos'},{t:'Plan de emergencia visible',s:'Afiche actualizado en zona'}],
+  'Control de Pérdidas':[{t:'Sistemas EAS / arcos operativos',s:'Encendido y funcionamiento'},{t:'Cámaras CCTV sin ángulos muertos',s:'Cobertura zonas críticas'},{t:'Productos etiquetados correctamente',s:'Alto riesgo: electrónica, perfumería'},{t:'Control ingreso a probadores',s:'Límite prendas y registro'},{t:'Acceso a bodega restringido',s:'Solo personal autorizado'},{t:'Registro de recepciones al día',s:'Guías firmadas y conteos'}],
+  'Seguridad Patrimonial':[{t:'Control de acceso funcionando',s:'Torniquetes, tarjetas, biometría'},{t:'Registro de visitas y proveedores',s:'Bitácora al día'},{t:'Cerraduras y candados en buen estado',s:'Bodegas, cajas, zonas restringidas'},{t:'Sistema de alarmas operativo',s:'Sin fallas ni alertas pendientes'},{t:'Iluminación exterior / perímetro',s:'Sin sectores oscuros al cierre'}],
+  'Protocolo de Recepción':[{t:'Conteo físico de unidades recibidas',s:'Comparar con guía de despacho'},{t:'Dos personas presentes en recepción',s:'Testigo + receptor registrado'},{t:'Firma de guía post-verificación',s:'Nunca firmar sin contar'},{t:'Registro en ERP/WMS inmediato',s:'Ingreso al sistema en el momento'},{t:'Reporte de diferencias si las hay',s:'Documentar con foto y acta'}],
+  'CCTV / Sistemas':[{t:'Todas las cámaras con imagen activa',s:'Sin puntos ciegos no cubiertos'},{t:'Grabación almacenando correctamente',s:'Espacio disponible y backup'},{t:'Acceso al monitoreo restringido',s:'Solo personal PP autorizado'},{t:'Alertas del sistema revisadas',s:'Sin alertas pendientes de respuesta'}],
+  'Infraestructura':[{t:'Pisos en buen estado sin riesgos',s:'Sin baldosas sueltas o agua'},{t:'Baños operativos y en buenas condiciones',s:'Agua, papel, jabón'},{t:'Climatización funcionando',s:'A/C y calefacción operativos'},{t:'Sin filtraciones de agua visibles',s:'Techo, paredes y cielos'}]
+};
+const clS={};
+
+function renderCL(){
+  const t=document.getElementById('ins-tipo').value;
+  const items=CL_[t]||CL_['Prevención de Riesgos'];
+  const c=document.getElementById('cl-cont');c.innerHTML='';
+  let ok=0,fl=0,na=0,pe=0;
+  items.forEach((item,i)=>{
+    const s=clS[i]||'none';
+    if(s==='ok')ok++;else if(s==='fail')fl++;else if(s==='na')na++;else pe++;
+    const ic=s==='ok'?'<i class="ti ti-check" style="font-size:12px"></i>':s==='fail'?'<i class="ti ti-x" style="font-size:12px"></i>':s==='na'?'<i class="ti ti-minus" style="font-size:12px"></i>':'';
+    const pl=s==='ok'?'po':s==='fail'?'pd':s==='na'?'pg':'pb';
+    const pt=s==='ok'?'OK':s==='fail'?'Falla':s==='na'?'N/A':'Pend.';
+    const div=document.createElement('div');div.className='ck-item';
+    div.innerHTML='<div class="ck-box '+(s==='ok'?'ok':s==='fail'?'fail':s==='na'?'na':'')+'" onclick="togCL('+i+')">'+ic+'</div><div class="ck-t">'+item.t+'<div class="ck-s">'+item.s+'</div></div><span class="pill '+pl+'" style="flex-shrink:0">'+pt+'</span>';
+    c.appendChild(div);
+  });
+  document.getElementById('cl-ok').textContent=ok+' OK';
+  document.getElementById('cl-fl').textContent=fl+' Fallas';
+  document.getElementById('cl-na').textContent=na+' N/A';
+  document.getElementById('cl-pe').textContent=pe+' Pend.';
+}
+
+function togCL(i){const st=['none','ok','fail','na'];clS[i]=st[(st.indexOf(clS[i]||'none')+1)%4];renderCL();}
+
+function togPhoto(m){
+  photos[m]=!photos[m];
+  const b=document.getElementById('pb-'+m),ic=document.getElementById('pi-'+m),tx=document.getElementById('pt-'+m);
+  if(photos[m]){b.classList.add('photo-ok');ic.className='ti ti-camera-check';tx.textContent='Foto adjuntada ✓';}
+  else{b.classList.remove('photo-ok');ic.className='ti ti-camera';tx.textContent=m==='inc'?'Adjuntar foto del incidente':'Adjuntar foto de evidencia';}
+}
+
+function selOrig(el,v){document.querySelectorAll('.ob').forEach(b=>b.classList.remove('sel'));el.classList.add('sel');origSel=v;}
+function selSev(el,v,c){document.querySelectorAll('#sc-incidentes .sb').forEach(b=>b.classList.remove('sl','sm','sh'));el.classList.add(c);sevSel=v;}
+function selPrio(el,v,c){document.querySelectorAll('#sc-acciones .sb').forEach(b=>b.classList.remove('sl','sm','sh'));el.classList.add(c);prioSel=v;}
+
+function initSig(id){
+  const cv=document.getElementById('sig-'+id);if(!cv||sigCtx[id])return;
+  cv.width=cv.offsetWidth||380;const ctx=cv.getContext('2d');
+  sigCtx[id]={ctx,draw:false,has:false};
+  ctx.strokeStyle='#1E3A5F';ctx.lineWidth=2.5;ctx.lineCap='round';ctx.lineJoin='round';
+  function pt(e){const r=cv.getBoundingClientRect();const src=e.touches?e.touches[0]:e;return{x:src.clientX-r.left,y:src.clientY-r.top};}
+  cv.addEventListener('mousedown',e=>{sigCtx[id].draw=true;sigCtx[id].has=true;const p=pt(e);ctx.beginPath();ctx.moveTo(p.x,p.y);});
+  cv.addEventListener('mousemove',e=>{if(!sigCtx[id].draw)return;const p=pt(e);ctx.lineTo(p.x,p.y);ctx.stroke();});
+  cv.addEventListener('mouseup',()=>{sigCtx[id].draw=false;updSig(id);});
+  cv.addEventListener('touchstart',e=>{e.preventDefault();sigCtx[id].draw=true;sigCtx[id].has=true;const p=pt(e);ctx.beginPath();ctx.moveTo(p.x,p.y);},{passive:false});
+  cv.addEventListener('touchmove',e=>{e.preventDefault();if(!sigCtx[id].draw)return;const p=pt(e);ctx.lineTo(p.x,p.y);ctx.stroke();},{passive:false});
+  cv.addEventListener('touchend',()=>{sigCtx[id].draw=false;updSig(id);});
+}
+function clrSig(id){const cv=document.getElementById('sig-'+id);if(cv&&sigCtx[id]){sigCtx[id].ctx.clearRect(0,0,cv.width,cv.height);sigCtx[id].has=false;updSig(id);}}
+function updSig(id){const el=document.getElementById('sst-'+id);if(el)el.textContent=sigCtx[id]&&sigCtx[id].has?'✅ Firma registrada':'Sin firma';}
+setTimeout(()=>['ins','inc','inv'].forEach(initSig),600);
+
+function calcS(){
+  const t=parseFloat(document.getElementById('inv-t').value)||0;
+  const r=parseFloat(document.getElementById('inv-r').value)||0;
+  const v=parseFloat(document.getElementById('inv-v').value)||0;
+  const c=parseFloat(document.getElementById('inv-c').value)||0;
+  const shk=t-r;const desc=Math.max(0,shk-c);const tasa=v>0?(shk/v)*100:0;
+  document.getElementById('rs-t').textContent=shk>0?'$'+shk.toLocaleString('es-CL'):'$0';
+  document.getElementById('rs-d').textContent=desc>0?'$'+desc.toLocaleString('es-CL'):'$0';
+  const tp=document.getElementById('rs-p'),ep=document.getElementById('rs-e'),bar=document.getElementById('rs-b');
+  if(t>0){
+    tp.textContent=tasa.toFixed(3)+'%';bar.style.width=Math.min((tasa/2)*100,100)+'%';
+    if(tasa<=1){tp.style.color='var(--green)';bar.style.background='var(--green)';ep.innerHTML='<span class="pill po">✅ Bajo Meta</span>';}
+    else if(tasa<=1.5){tp.style.color='var(--orange)';bar.style.background='var(--orange)';ep.innerHTML='<span class="pill pw">⚠️ Revisar</span>';}
+    else{tp.style.color='var(--red)';bar.style.background='var(--red)';ep.innerHTML='<span class="pill pd">🔴 Crítico</span>';}
+  }
+}
+
+function saveInsp(){
+  const tipo=document.getElementById('ins-tipo').value;
+  const items=CL_[tipo]||[];
+  let ok=0,fl=0,na=0,pe=0;
+  items.forEach((_,i)=>{const s=clS[i]||'none';if(s==='ok')ok++;else if(s==='fail')fl++;else if(s==='na')na++;else pe++;});
+  D.ins.push({zona:document.getElementById('ins-zona').value,tipo,fecha:document.getElementById('ins-fecha').value,hora:document.getElementById('ins-hora').value,insp:document.getElementById('ins-insp').value||'Sin nombre',cargo:document.getElementById('ins-cargo').value,emp:document.getElementById('ins-emp').value,obs:document.getElementById('ins-obs').value,acc:document.getElementById('ins-acc').value,prox:document.getElementById('ins-prox').value,foto:photos.ins,firma:!!(sigCtx['ins']&&sigCtx['ins'].has),ok,fl,na,pe,id:Date.now()});
+  showOK('ok-ins');
+  Object.keys(clS).forEach(k=>delete clS[k]);
+  photos.ins=false;
+  document.getElementById('pb-ins').classList.remove('photo-ok');
+  document.getElementById('pi-ins').className='ti ti-camera';
+  document.getElementById('pt-ins').textContent='Adjuntar foto de evidencia';
+  ['ins-obs','ins-acc'].forEach(id=>document.getElementById(id).value='');
+  clrSig('ins');updStats();renderCL();
+}
+
+function saveInc(){
+  const val=parseFloat(document.getElementById('inc-val').value)||0;
+  D.inc.push({tipo:document.getElementById('inc-tipo').value,sev:sevSel||'No definida',orig:origSel||'Sin clasificar',zona:document.getElementById('inc-zona').value,cat:document.getElementById('inc-cat').value,fecha:document.getElementById('inc-fecha').value,hora:document.getElementById('inc-hora').value,pers:document.getElementById('inc-pers').value,desc:document.getElementById('inc-desc').value,val,den:document.getElementById('inc-den').value,nd:document.getElementById('inc-nd').value,inm:document.getElementById('inc-inm').value,cr:document.getElementById('inc-cr').value,plan:document.getElementById('inc-plan').value,plazo:document.getElementById('inc-plazo').value,resp:document.getElementById('inc-resp').value,est:document.getElementById('inc-est').value,foto:photos.inc,firma:!!(sigCtx['inc']&&sigCtx['inc'].has),id:Date.now()});
+  showOK('ok-inc');
+  document.querySelectorAll('.ob').forEach(b=>b.classList.remove('sel'));
+  document.querySelectorAll('#sc-incidentes .sb').forEach(b=>b.classList.remove('sl','sm','sh'));
+  origSel='';sevSel='';
+  ['inc-desc','inc-inm','inc-plan','inc-nd'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('inc-val').value='';
+  photos.inc=false;clrSig('inc');updStats();
+}
+
+function saveInv(){
+  const t=parseFloat(document.getElementById('inv-t').value)||0;
+  const r=parseFloat(document.getElementById('inv-r').value)||0;
+  const v=parseFloat(document.getElementById('inv-v').value)||0;
+  const c=parseFloat(document.getElementById('inv-c').value)||0;
+  const shk=t-r;const desc=Math.max(0,shk-c);const tasa=v>0?(shk/v)*100:0;
+  D.inv.push({zona:document.getElementById('inv-zona').value,tipo:document.getElementById('inv-tipo').value,fecha:document.getElementById('inv-fecha').value,aud:document.getElementById('inv-aud').value||'Sin nombre',ini:document.getElementById('inv-ini').value,fin:document.getElementById('inv-fin').value,t,r,v,c,shk,desc,tasa,causa:document.getElementById('inv-causa').value,u:document.getElementById('inv-u').value,p:document.getElementById('inv-p').value,obs:document.getElementById('inv-obs').value,ac:document.getElementById('inv-ac').value,firma:!!(sigCtx['inv']&&sigCtx['inv'].has),id:Date.now()});
+  showOK('ok-inv');
+  ['inv-t','inv-r','inv-v','inv-c','inv-u'].forEach(id=>document.getElementById(id).value='');
+  ['inv-obs','inv-ac','inv-p'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('rs-t').textContent='—';document.getElementById('rs-d').textContent='—';document.getElementById('rs-p').textContent='—';document.getElementById('rs-e').innerHTML='—';document.getElementById('rs-b').style.width='0%';
+  clrSig('inv');updStats();
+}
+
+function addAc(){
+  const d=document.getElementById('ac-d').value.trim();if(!d){ntf('Ingrese una descripción');return;}
+  D.acc.push({d,r:document.getElementById('ac-r').value,p:document.getElementById('ac-p').value,prio:prioSel||'media',o:document.getElementById('ac-o').value,done:false,id:Date.now()});
+  document.getElementById('ac-d').value='';document.getElementById('ac-r').value='';document.getElementById('ac-p').value='';
+  document.querySelectorAll('#sc-acciones .sb').forEach(b=>b.classList.remove('sl','sm','sh'));
+  prioSel='';renderAcc();updStats();ntf('Acción agregada correctamente');
+}
+
+function renderAcc(){
+  const c=document.getElementById('ac-list');
+  if(!D.acc.length){c.innerHTML='<div class="empty"><i class="ti ti-list-check"></i><p>Sin acciones registradas</p></div>';return;}
+  c.innerHTML=D.acc.map((a,i)=>'<div class="ac-item"><div class="ac-chk '+(a.done?'dn':'')+'" onclick="togAc('+i+')">'+(a.done?'<i class="ti ti-check" style="font-size:11px"></i>':'')+'</div><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:500;'+(a.done?'text-decoration:line-through;color:var(--text-secondary)':'')+'">'+a.d+'</div><div style="font-size:11px;color:var(--text-secondary)">'+(a.r||'Sin resp.')+' · '+(a.p||'Sin plazo')+'</div></div><span class="pill '+(a.prio==='alta'?'pd':a.prio==='media'?'pw':'po')+'">'+a.prio+'</span></div>').join('');
+}
+
+function togAc(i){D.acc[i].done=!D.acc[i].done;renderAcc();updStats();}
+
+function updStats(){
+  const pend=D.acc.filter(a=>!a.done).length;
+  const firmas=[...D.ins,...D.inc,...D.inv].filter(x=>x.firma).length;
+  document.getElementById('h-i').textContent=D.ins.length;
+  document.getElementById('h-n').textContent=D.inc.length;
+  document.getElementById('h-a').textContent=D.inv.length;
+  document.getElementById('h-ac').textContent=pend;
+  document.getElementById('h-f').textContent=firmas;
+  if(D.inv.length){const avg=D.inv.reduce((s,x)=>s+x.tasa,0)/D.inv.length;document.getElementById('h-s').textContent=avg.toFixed(2)+'%';document.getElementById('h-sc').className='st '+(avg<=1?'ok':avg<=1.5?'wn':'dn');}
+}
+
+function renderIL(){
+  const c=document.getElementById('il');
+  if(!D.ins.length){c.innerHTML='<div class="empty"><i class="ti ti-clipboard"></i><p>Sin inspecciones registradas</p></div>';return;}
+  c.innerHTML=D.ins.slice().reverse().map(x=>'<div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:7px"><div><div style="font-size:13px;font-weight:600">'+x.zona+'</div><div style="font-size:11px;color:var(--text-secondary)">'+x.tipo+' · '+x.fecha+' '+x.hora+'</div></div><span class="pill '+(x.fl>0?'pd':'po')+'">'+(x.fl>0?x.fl+' fallas':'Sin fallas')+'</span></div><div style="display:flex;gap:5px;flex-wrap:wrap">'+'<span class="pill po">'+x.ok+' OK</span>'+'<span class="pill pd">'+x.fl+' Falla</span>'+'<span class="pill pg">'+x.na+' N/A</span>'+(x.firma?'<span class="pill pp">✍️ Firmada</span>':'')+(x.foto?'<span class="pill pb">📷 Foto</span>':'')+'</div>'+(x.obs?'<p style="font-size:11px;color:var(--text-secondary);margin-top:7px;border-top:0.5px solid var(--border);padding-top:7px">'+x.obs+'</p>':'')+'<div style="font-size:10px;color:var(--text-secondary);margin-top:5px">Inspector: '+x.insp+(x.cargo?' · '+x.cargo:'')+'</div></div>').join('');
+}
+
+function renderNL(){
+  const c=document.getElementById('nl');
+  if(!D.inc.length){c.innerHTML='<div class="empty"><i class="ti ti-alert-triangle"></i><p>Sin incidentes registrados</p></div>';return;}
+  c.innerHTML=D.inc.slice().reverse().map(x=>'<div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px"><div><div style="font-size:13px;font-weight:600">'+x.tipo+'</div><div style="font-size:11px;color:var(--text-secondary)">'+x.zona+' · '+x.fecha+' '+x.hora+'</div></div><span class="pill '+(x.est.includes('Resuelto')?'po':x.est.includes('Investigando')?'pb':'pd')+'" style="flex-shrink:0;font-size:10px">'+x.est+'</span></div><div style="display:flex;gap:5px;flex-wrap:wrap">'+(x.orig?'<span class="pill pw">'+x.orig+'</span>':'')+(x.sev?'<span class="pill '+(x.sev==='alta'?'pd':x.sev==='media'?'pw':'po')+'">'+x.sev+'</span>':'')+(x.firma?'<span class="pill pp">✍️ Firmado</span>':'')+'</div>'+(x.val?'<div style="font-size:13px;color:var(--red);font-weight:600;margin-top:6px">$'+parseInt(x.val).toLocaleString('es-CL')+' CLP involucrados</div>':'')+'</div>').join('');
+}
+
+function renderVL(){
+  const c=document.getElementById('vl');
+  if(!D.inv.length){c.innerHTML='<div class="empty"><i class="ti ti-package"></i><p>Sin auditorías registradas</p></div>';return;}
+  c.innerHTML=D.inv.slice().reverse().map(x=>'<div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:7px"><div><div style="font-size:13px;font-weight:600">'+x.zona+' — '+x.tipo+'</div><div style="font-size:11px;color:var(--text-secondary)">'+x.fecha+' · '+x.aud+'</div></div><span class="pill '+(x.tasa<=1?'po':x.tasa<=1.5?'pw':'pd')+'">'+x.tasa.toFixed(2)+'%</span></div><div style="display:flex;gap:12px;font-size:12px;flex-wrap:wrap"><span>Shrinkage: <b style="color:'+(x.shk>0?'var(--red)':'var(--green)')+'">$'+x.shk.toLocaleString('es-CL')+'</b></span><span>Desconocida: <b>$'+x.desc.toLocaleString('es-CL')+'</b></span></div><div class="pbr" style="margin-top:7px"><div class="pf" style="width:'+Math.min((x.tasa/2)*100,100)+'%;background:'+(x.tasa<=1?'var(--green)':x.tasa<=1.5?'var(--orange)':'var(--red)')+'"></div></div>'+(x.causa&&x.causa!='Sin diferencia detectada'?'<div style="font-size:11px;color:var(--text-secondary);margin-top:5px">Causa: '+x.causa+'</div>':'')+'</div>').join('');
+}
+
+function renderRep(){
+  document.getElementById('r-i').textContent=D.ins.length;
+  document.getElementById('r-n').textContent=D.inc.length;
+  document.getElementById('r-a').textContent=D.inv.length;
+  document.getElementById('r-ac').textContent=D.acc.filter(a=>!a.done).length;
+  const tv=D.inc.reduce((s,x)=>s+(parseFloat(x.val)||0),0);
+  document.getElementById('r-v').textContent=tv>0?'$'+Math.round(tv/1000)+'K':'$0';
+  if(D.inv.length){const avg=D.inv.reduce((s,x)=>s+x.tasa,0)/D.inv.length;document.getElementById('r-t').textContent=avg.toFixed(2)+'%';document.getElementById('r-tc').className='st '+(avg<=1?'ok':avg<=1.5?'wn':'dn');}
+  const bz=document.getElementById('bc-z');
+  if(D.inv.length){
+    const zm={};D.inv.forEach(x=>{if(!zm[x.zona])zm[x.zona]={s:0,n:0};zm[x.zona].s+=x.tasa;zm[x.zona].n++;});
+    const zl=Object.entries(zm).map(([z,v])=>({z,a:v.s/v.n})).sort((a,b)=>b.a-a.a).slice(0,5);
+    const mx=Math.max(...zl.map(z=>z.a),2);
+    bz.innerHTML=zl.map(z=>'<div class="bar-row"><div class="bar-lbl">'+z.z.substring(0,9)+'</div><div class="bar-wrap"><div class="bar-fill" style="width:'+(z.a/mx)*100+'%;background:'+(z.a<=1?'var(--green)':z.a<=1.5?'var(--orange)':'var(--red)')+'"></div></div><div class="bar-val" style="color:'+(z.a<=1?'var(--green)':z.a<=1.5?'var(--orange)':'var(--red)')+'">'+z.a.toFixed(1)+'%</div></div>').join('');
+  } else bz.innerHTML='<div class="empty" style="padding:14px"><i class="ti ti-chart-bar"></i><p>Sin datos aún</p></div>';
+  const bo=document.getElementById('bc-o');
+  if(D.inc.length){
+    const om={};D.inc.forEach(x=>{const o=x.orig||'Sin clasificar';om[o]=(om[o]||0)+1;});
+    const ol=Object.entries(om).sort((a,b)=>b[1]-a[1]).slice(0,5);const mx=Math.max(...ol.map(o=>o[1]),1);
+    bo.innerHTML=ol.map(o=>'<div class="bar-row"><div class="bar-lbl">'+o[0].substring(0,9)+'</div><div class="bar-wrap"><div class="bar-fill" style="width:'+(o[1]/mx)*100+'%;background:var(--blue)"></div></div><div class="bar-val" style="color:var(--blue)">'+o[1]+'</div></div>').join('');
+  } else bo.innerHTML='<div class="empty" style="padding:14px"><i class="ti ti-alert-triangle"></i><p>Sin datos aún</p></div>';
+  const ril=document.getElementById('r-il');
+  ril.innerHTML=D.ins.length?D.ins.slice(-3).reverse().map(x=>'<div class="li"><div class="li-l"><div class="lico" style="background:var(--lblue)"><i class="ti ti-clipboard-check" style="font-size:13px;color:var(--blue)"></i></div><div style="min-width:0"><div style="font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+x.zona+'</div><div style="font-size:10px;color:var(--text-secondary)">'+x.tipo+' · '+x.fecha+'</div></div></div><span class="pill '+(x.fl>0?'pd':'po')+'" style="flex-shrink:0">'+(x.fl>0?x.fl+' fallas':'OK')+'</span></div>').join(''):'<div class="empty" style="padding:14px"><i class="ti ti-clipboard"></i><p>Sin inspecciones</p></div>';
+  const rnl=document.getElementById('r-nl');
+  rnl.innerHTML=D.inc.length?D.inc.slice(-3).reverse().map(x=>'<div class="li"><div class="li-l"><div class="lico" style="background:var(--lred)"><i class="ti ti-alert-triangle" style="font-size:13px;color:var(--red)"></i></div><div style="min-width:0"><div style="font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+x.tipo+'</div><div style="font-size:10px;color:var(--text-secondary)">'+x.zona+' · '+x.fecha+'</div></div></div><span class="pill '+(x.est.includes('Resuelto')?'po':'pw')+'" style="flex-shrink:0;font-size:9px">'+x.est+'</span></div>').join(''):'<div class="empty" style="padding:14px"><i class="ti ti-alert-triangle"></i><p>Sin incidentes</p></div>';
+}
+
+function openPDF(){
+  const el=document.getElementById('pdf-cont');
+  const nd=new Date().toLocaleDateString('es-CL');
+  const avg=D.inv.length?(D.inv.reduce((s,x)=>s+x.tasa,0)/D.inv.length).toFixed(3):'—';
+  const tv=D.inc.reduce((s,x)=>s+(parseFloat(x.val)||0),0);
+  const pend=D.acc.filter(a=>!a.done).length;
+  const firmas=[...D.ins,...D.inc,...D.inv].filter(x=>x.firma).length;
+  el.innerHTML='<div class="es"><div class="et">Resumen General — '+nd+'</div><div class="er"><span class="el">Inspecciones realizadas</span><span class="ev">'+D.ins.length+'</span></div><div class="er"><span class="el">Incidentes registrados</span><span class="ev">'+D.inc.length+'</span></div><div class="er"><span class="el">Auditorías de inventario</span><span class="ev">'+D.inv.length+'</span></div><div class="er"><span class="el">Tasa Shrinkage promedio</span><span class="ev">'+avg+'%</span></div><div class="er"><span class="el">Valor total incidentes</span><span class="ev">$'+tv.toLocaleString('es-CL')+'</span></div><div class="er"><span class="el">Acciones correctivas pendientes</span><span class="ev">'+pend+'</span></div><div class="er"><span class="el">Documentos con firma digital</span><span class="ev">'+firmas+'</span></div></div>'+(D.ins.length?'<div class="es"><div class="et">Inspecciones Realizadas</div>'+D.ins.map(x=>'<div class="er"><span class="el">'+x.zona+' · '+x.tipo+' · '+x.fecha+'</span><span class="ev">'+(x.fl>0?x.fl+' fallas':'Sin fallas')+'</span></div>').join('')+'</div>':'')+(D.inc.length?'<div class="es"><div class="et">Incidentes Registrados</div>'+D.inc.map(x=>'<div class="er"><span class="el">'+x.tipo+' · '+x.zona+' · '+x.fecha+'</span><span class="ev">'+x.est+'</span></div>').join('')+'</div>':'')+(D.inv.length?'<div class="es"><div class="et">Auditorías de Inventario</div>'+D.inv.map(x=>'<div class="er"><span class="el">'+x.zona+' · '+x.tipo+' · '+x.fecha+'</span><span class="ev">'+x.tasa.toFixed(2)+'%</span></div>').join('')+'</div>':'')+(D.acc.length?'<div class="es"><div class="et">Acciones Correctivas</div>'+D.acc.map(x=>'<div class="er"><span class="el">'+x.d.substring(0,35)+'</span><span class="ev">'+(x.done?'✅ Completado':x.prio)+'</span></div>').join('')+'</div>':'');
+  document.getElementById('ov-pdf').classList.add('on');
+}
+
+function descargarExcel(){
+  if(!D.ins.length && !D.inc.length && !D.inv.length && !D.acc.length){
+    ntf('Sin datos para exportar. Registre al menos un registro.');return;
+  }
+  ntf('Generando Excel...');
+  setTimeout(()=>{
+    try{
+      const wb = XLSX.utils.book_new();
+      const fecha_exp = new Date().toLocaleDateString('es-CL');
+      const hora_exp  = new Date().toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'});
+
+      // ── HOJA 1: RESUMEN ────────────────────────────────────────────
+      const avg_tasa = D.inv.length ? (D.inv.reduce((s,x)=>s+x.tasa,0)/D.inv.length) : 0;
+      const val_inc  = D.inc.reduce((s,x)=>s+(parseFloat(x.val)||0),0);
+      const pend_acc = D.acc.filter(a=>!a.done).length;
+      const firmas   = [...D.ins,...D.inc,...D.inv].filter(x=>x.firma).length;
+      const resumen_data = [
+        ['SISTEMA MAESTRO DE CONTROL DE SHRINKAGE / MERMA'],
+        ['Exportado el: '+fecha_exp+' a las '+hora_exp],
+        [''],
+        ['INDICADOR','VALOR','META','ESTADO'],
+        ['Total Inspecciones',D.ins.length,'—','—'],
+        ['Total Incidentes',D.inc.length,'—','—'],
+        ['Total Auditorías Inventario',D.inv.length,'—','—'],
+        ['Tasa Shrinkage Promedio (%)',avg_tasa/100,'< 1.0%',avg_tasa<=1?'✅ BAJO META':'⚠️ SOBRE META'],
+        ['Valor Total Incidentes ($CLP)',val_inc,'—','—'],
+        ['Acciones Correctivas Pendientes',pend_acc,'0','—'],
+        ['Documentos con Firma Digital',firmas,'—','—'],
+        [''],
+        ['Fórmula: Shrinkage (%) = (Inv. Teórico - Inv. Real) ÷ Ventas × 100'],
+      ];
+      const ws_res = XLSX.utils.aoa_to_sheet(resumen_data);
+      ws_res['!cols'] = [{wch:38},{wch:20},{wch:16},{wch:20}];
+      XLSX.utils.book_append_sheet(wb, ws_res, 'Resumen');
+
+      // ── HOJA 2: INVENTARIO / SHRINKAGE ────────────────────────────
+      const inv_data = [
+        ['AUDITORÍAS DE INVENTARIO — CONTROL DE SHRINKAGE'],
+        [''],
+        ['ZONA/CATEGORÍA','TIPO','FECHA','AUDITOR','PERÍODO DESDE','PERÍODO HASTA',
+         'INV. TEÓRICO ($)','INV. REAL ($)','SHRINKAGE ($)','MERMA DESCONOCIDA ($)',
+         'VENTAS ($)','MERMA CONOCIDA ($)','TASA SHRINKAGE (%)','META (%)','ESTADO VS META',
+         'CAUSA PRINCIPAL','UNIDADES FALTANTES','PRODUCTOS AFECTADOS',
+         'OBSERVACIONES','ACCIONES CORRECTIVAS','FIRMADA DIGITALMENTE'],
+      ];
+      D.inv.forEach(x=>{
+        inv_data.push([
+          x.zona, x.tipo, x.fecha, x.aud, x.ini||'—', x.fin||'—',
+          x.t, x.r, x.shk, x.desc,
+          x.v, x.c, x.tasa/100, 0.01,
+          x.tasa<=1?'✅ BAJO META':'⚠️ SOBRE META',
+          x.causa, x.u||0, x.p||'—',
+          x.obs||'—', x.ac||'—', x.firma?'Sí':'No'
+        ]);
+      });
+      if(D.inv.length===0) inv_data.push(['Sin auditorías registradas']);
+      const ws_inv = XLSX.utils.aoa_to_sheet(inv_data);
+      ws_inv['!cols'] = [
+        {wch:22},{wch:16},{wch:12},{wch:18},{wch:14},{wch:14},
+        {wch:18},{wch:18},{wch:18},{wch:20},
+        {wch:16},{wch:18},{wch:18},{wch:10},{wch:18},
+        {wch:24},{wch:16},{wch:22},
+        {wch:30},{wch:30},{wch:12}
+      ];
+      XLSX.utils.book_append_sheet(wb, ws_inv, 'Inventario Shrinkage');
+
+      // ── HOJA 3: INCIDENTES ─────────────────────────────────────────
+      const inc_data = [
+        ['REGISTRO DE INCIDENTES DE SHRINKAGE'],
+        [''],
+        ['N°','TIPO','SEVERIDAD','ORIGEN','ZONA','CATEGORÍA','FECHA','HORA',
+         'N° PERSONAS','DESCRIPCIÓN','VALOR ($CLP)',
+         'DENUNCIA','N° PARTE','ACCIÓN INMEDIATA','CAUSA RAÍZ',
+         'PLAN DE ACCIÓN','PLAZO','RESPONSABLE','ESTADO','FIRMADO'],
+      ];
+      D.inc.forEach((x,i)=>{
+        inc_data.push([
+          i+1, x.tipo, x.sev, x.orig, x.zona, x.cat, x.fecha, x.hora,
+          x.pers, x.desc, x.val,
+          x.den, x.nd||'—', x.inm||'—', x.cr,
+          x.plan||'—', x.plazo||'—', x.resp||'—', x.est, x.firma?'Sí':'No'
+        ]);
+      });
+      if(D.inc.length===0) inc_data.push(['Sin incidentes registrados']);
+      const ws_inc = XLSX.utils.aoa_to_sheet(inc_data);
+      ws_inc['!cols'] = [
+        {wch:5},{wch:22},{wch:12},{wch:18},{wch:16},{wch:14},{wch:12},{wch:8},
+        {wch:10},{wch:35},{wch:16},
+        {wch:20},{wch:12},{wch:30},{wch:24},
+        {wch:30},{wch:12},{wch:18},{wch:20},{wch:10}
+      ];
+      XLSX.utils.book_append_sheet(wb, ws_inc, 'Incidentes');
+
+      // ── HOJA 4: INSPECCIONES ───────────────────────────────────────
+      const ins_data = [
+        ['REGISTRO DE INSPECCIONES EN TERRENO'],
+        [''],
+        ['N°','ZONA','TIPO','FECHA','HORA','INSPECTOR','CARGO','EMPRESA',
+         'ÍT. OK','ÍT. FALLAS','ÍT. N/A','ÍT. PENDIENTE',
+         'OBSERVACIONES','ACCIONES REQUERIDAS','PRÓX. INSPECCIÓN',
+         'FOTO ADJUNTA','FIRMADA DIGITALMENTE'],
+      ];
+      D.ins.forEach((x,i)=>{
+        ins_data.push([
+          i+1, x.zona, x.tipo, x.fecha, x.hora, x.insp, x.cargo||'—', x.emp||'—',
+          x.ok, x.fl, x.na, x.pe,
+          x.obs||'—', x.acc||'—', x.prox||'—',
+          x.foto?'Sí':'No', x.firma?'Sí':'No'
+        ]);
+      });
+      if(D.ins.length===0) ins_data.push(['Sin inspecciones registradas']);
+      const ws_ins = XLSX.utils.aoa_to_sheet(ins_data);
+      ws_ins['!cols'] = [
+        {wch:5},{wch:20},{wch:22},{wch:12},{wch:8},{wch:20},{wch:16},{wch:20},
+        {wch:8},{wch:10},{wch:8},{wch:14},
+        {wch:35},{wch:35},{wch:16},
+        {wch:12},{wch:12}
+      ];
+      XLSX.utils.book_append_sheet(wb, ws_ins, 'Inspecciones');
+
+      // ── HOJA 5: ACCIONES CORRECTIVAS ──────────────────────────────
+      const acc_data = [
+        ['ACCIONES CORRECTIVAS — PLAN DE SEGUIMIENTO'],
+        [''],
+        ['N°','DESCRIPCIÓN DE LA ACCIÓN','RESPONSABLE','PLAZO','PRIORIDAD','ORIGEN','ESTADO'],
+      ];
+      D.acc.forEach((x,i)=>{
+        acc_data.push([
+          i+1, x.d, x.r||'Sin asignar', x.p||'Sin plazo',
+          x.prio.toUpperCase(), x.o, x.done?'✅ Completado':'⏳ Pendiente'
+        ]);
+      });
+      if(D.acc.length===0) acc_data.push(['Sin acciones registradas']);
+      const ws_acc = XLSX.utils.aoa_to_sheet(acc_data);
+      ws_acc['!cols'] = [{wch:5},{wch:40},{wch:20},{wch:14},{wch:12},{wch:22},{wch:18}];
+      XLSX.utils.book_append_sheet(wb, ws_acc, 'Acciones Correctivas');
+
+      // ── HOJA 6: SHRINKAGE POR ZONA (resumen) ──────────────────────
+      const zm={};
+      D.inv.forEach(x=>{
+        if(!zm[x.zona])zm[x.zona]={shk:0,t:0,r:0,v:0,n:0};
+        zm[x.zona].shk+=x.shk; zm[x.zona].t+=x.t;
+        zm[x.zona].r+=x.r; zm[x.zona].v+=x.v; zm[x.zona].n++;
+      });
+      const zona_data = [
+        ['SHRINKAGE POR ZONA / CATEGORÍA — RESUMEN ACUMULADO'],
+        [''],
+        ['ZONA/CATEGORÍA','N° AUDITORÍAS','INV. TEÓRICO ($)','INV. REAL ($)',
+         'SHRINKAGE TOTAL ($)','VENTAS ($)','TASA PROMEDIO (%)','ESTADO VS META 1%'],
+      ];
+      Object.entries(zm).sort((a,b)=>b[1].shk-a[1].shk).forEach(([z,v])=>{
+        const tasa = v.v>0?(v.shk/v.v)*100:0;
+        zona_data.push([z, v.n, v.t, v.r, v.shk, v.v, tasa/100, tasa<=1?'✅ BAJO META':'⚠️ SOBRE META']);
+      });
+      if(!Object.keys(zm).length) zona_data.push(['Sin datos de inventario']);
+      const ws_zona = XLSX.utils.aoa_to_sheet(zona_data);
+      ws_zona['!cols'] = [{wch:22},{wch:14},{wch:18},{wch:16},{wch:20},{wch:16},{wch:18},{wch:18}];
+      XLSX.utils.book_append_sheet(wb, ws_zona, 'Shrink por Zona');
+
+      // ── DESCARGAR ──────────────────────────────────────────────────
+      const fecha_file = new Date().toISOString().split('T')[0];
+      XLSX.writeFile(wb, 'Control_Terreno_'+fecha_file+'.xlsx');
+      ntf('✅ Excel descargado correctamente');
+    } catch(e){
+      console.error(e);
+      ntf('Error al generar Excel. Intente nuevamente.');
+    }
+  },300);
+}
+
+function openExcel(){descargarExcel();}
+
+function closeModal(m){document.getElementById('ov-'+m).classList.remove('on');}
+function ntf(msg){const n=document.getElementById('nt');document.getElementById('nt-m').textContent=msg;n.style.display='flex';setTimeout(()=>n.style.display='none',2200);}
+function showOK(id){const el=document.getElementById(id);el.style.display='block';setTimeout(()=>el.style.display='none',2500);}
+
+renderCL();
+</script>
+</body>
+</html>
